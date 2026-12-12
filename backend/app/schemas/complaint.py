@@ -32,6 +32,11 @@ class ComplaintResponse(BaseModel):
     status: str
     is_anonymous: bool
     image_url: str | None
+
+    # ML-predicted resolution time in hours.
+    # None means that no prediction was available.
+    predicted_resolution_hours: float | None = None
+
     created_at: datetime
     updated_at: datetime
     is_overdue: bool

@@ -11,6 +11,7 @@ import {
   UserCheck,
   Image as ImageIcon,
   Mail,
+  Brain,
 } from "lucide-react";
 
 import api from "../../services/api";
@@ -155,6 +156,12 @@ function AdminComplaintDetails() {
     });
   };
 
+  const formatPredictedTime = (hours) => {
+    const days = hours / 24;
+
+    return `${hours.toFixed(2)} hours (${days.toFixed(2)} days)`;
+  };
+
   const getStatusStyle = (status) => {
     const styles = {
       submitted: "bg-yellow-100 text-yellow-700",
@@ -216,6 +223,10 @@ function AdminComplaintDetails() {
       </div>
     );
   }
+
+  const hasPrediction =
+    complaint.predicted_resolution_hours != null &&
+    Number.isFinite(Number(complaint.predicted_resolution_hours));
 
   return (
     <div className="min-h-screen bg-slate-100 p-4 md:p-8">
@@ -431,6 +442,47 @@ function AdminComplaintDetails() {
                   </p>
                 </div>
               </div>
+            </div>
+
+            {/* ML prediction information */}
+            <div className="bg-white rounded-xl border border-gray-200 p-6">
+              <div className="flex items-center gap-2 mb-4">
+                <Brain size={20} className="text-indigo-600" />
+
+                <h3 className="font-bold text-gray-800">
+                  ML Resolution Prediction
+                </h3>
+              </div>
+
+              {hasPrediction ? (
+                <div className="rounded-lg border border-indigo-100 bg-indigo-50 p-4">
+                  <p className="text-xs text-indigo-700">
+                    Predicted resolution time
+                  </p>
+
+                  <p className="text-lg font-bold text-indigo-800 mt-2">
+                    {formatPredictedTime(
+                      Number(complaint.predicted_resolution_hours)
+                    )}
+                  </p>
+                </div>
+              ) : (
+                <div className="rounded-lg border border-gray-200 bg-gray-50 p-4">
+                  <p className="text-sm font-semibold text-gray-700">
+                    Prediction unavailable
+                  </p>
+
+                  <p className="text-xs text-gray-500 mt-2">
+                    More genuine resolved complaints are needed
+                    before the model can provide estimates.
+                  </p>
+                </div>
+              )}
+
+              <p className="text-xs text-gray-500 mt-3">
+                Experimental estimate only. It is not a guaranteed
+                resolution deadline.
+              </p>
             </div>
 
             {/* Staff assignment */}

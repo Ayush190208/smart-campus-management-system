@@ -7,6 +7,8 @@ import {
   AlertCircle,
   ImagePlus,
   X,
+  Clock,
+  Brain,
 } from "lucide-react";
 
 import api from "../../services/api";
@@ -22,6 +24,11 @@ function SubmitComplaint() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+
+  // ML prediction states
+  const [predicting, setPredicting] = useState(false);
+  const [prediction, setPrediction] = useState(null);
+  const [predictionError, setPredictionError] = useState("");
 
   const [formData, setFormData] = useState({
     title: "",
@@ -87,6 +94,51 @@ function SubmitComplaint() {
       ...previousData,
       [name]: type === "checkbox" ? checked : value,
     }));
+
+    // Clear an old prediction when its input changes
+    if (
+      ["title", "description", "department_id", "priority"].includes(name)
+    ) {
+      setPrediction(null);
+      setPredictionError("");
+    }
+  };
+
+  // Request ML resolution-time prediction
+  const handlePrediction = async () => {
+    setPredicting(true);
+    setPrediction(null);
+    setPredictionError("");
+
+    try {
+      const selectedDepartment = departments.find(
+        (department) => department.id === formData.department_id
+      );
+
+      if (!selectedDepartment) {
+        setPredictionError("Please select a valid department.");
+        return;
+      }
+
+      const response = await api.post(
+        "/ml/predict-resolution-time",
+        {
+          title: formData.title.trim(),
+          description: formData.description.trim(),
+          department: selectedDepartment.name,
+          priority: formData.priority,
+        }
+      );
+
+      setPrediction(response.data);
+    } catch (err) {
+      console.error("ML prediction error:", err);
+      setPredictionError(
+        "Unable to estimate resolution time right now. Please try again."
+      );
+    } finally {
+      setPredicting(false);
+    }
   };
 
   // Validate and select an image
@@ -284,6 +336,109 @@ function SubmitComplaint() {
                 <option value="medium">Medium</option>
                 <option value="high">High</option>
               </select>
+            </div>
+
+            {/* ML resolution-time prediction */}
+            <div className="mb-6 rounded-xl border border-blue-200 bg-blue-50 p-5">
+              <div className="flex items-center gap-2 mb-2">
+                <Brain className="text-blue-600" size={22} />
+
+                <h2 className="font-semibold text-gray-800">
+                  AI Resolution Time Estimate
+                </h2>
+              </div>
+
+              <p className="text-sm text-gray-600 mb-4">
+                Get an estimated time for resolving your complaint
+                using our machine learning model.
+              </p>
+
+              <button
+                type="button"
+                onClick={handlePrediction}
+                disabled={
+                  predicting ||
+                  !formData.title.trim() ||
+                  formData.title.trim().length < 3 ||
+                  !formData.description.trim() ||
+                  formData.description.trim().length < 5 ||
+                  !formData.department_id
+                }
+                className="flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-5 py-3 font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-blue-300"
+              >
+                {predicting ? (
+                  <>
+                    <LoaderCircle
+                      size={19}
+                      className="animate-spin"
+                    />
+                    Estimating...
+                  </>
+                ) : (
+                  <>
+                    <Clock size={19} />
+                    Estimate Resolution Time
+                  </>
+                )}
+              </button>
+
+              {prediction?.available === true && (
+                <div className="mt-4 rounded-lg border border-green-200 bg-green-50 p-4">
+                  <p className="font-semibold text-green-800">
+                    Estimated Resolution Time
+                  </p>
+
+                  <p className="mt-2 text-2xl font-bold text-green-700">
+                    {prediction.predicted_resolution_time_hours} hours
+                  </p>
+
+                  <p className="text-sm text-green-700">
+                    Approximately{" "}
+                    {prediction.predicted_resolution_time_days} days
+                  </p>
+
+                  <p className="mt-2 text-xs text-green-700">
+                    Model: {prediction.model_name}
+                  </p>
+
+                  <p className="text-xs text-green-700">
+                    Mean Absolute Error: {prediction.mae_hours} hours
+                  </p>
+
+                  <p className="mt-2 text-xs text-green-700">
+                    Experimental estimate. Actual resolution time may vary.
+                  </p>
+                </div>
+              )}
+
+              {prediction?.available === false && (
+                <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-4">
+                  <div className="flex items-start gap-2">
+                    <AlertCircle
+                      size={20}
+                      className="shrink-0 text-amber-600"
+                    />
+
+                    <div>
+                      <p className="font-semibold text-amber-800">
+                        Predictions are not available yet
+                      </p>
+
+                      <p className="mt-1 text-sm text-amber-700">
+                        More genuine resolved complaints are required
+                        to train and validate the machine learning model.
+                        You can still submit your complaint normally.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {predictionError && (
+                <p className="mt-3 text-sm text-red-600">
+                  {predictionError}
+                </p>
+              )}
             </div>
 
             {/* Anonymous complaint */}

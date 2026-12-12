@@ -9,6 +9,7 @@ import {
   Calendar,
   AlertTriangle,
   Save,
+  Brain,
 } from "lucide-react";
 
 import api from "../../services/api";
@@ -54,6 +55,12 @@ function AssignedComplaints() {
       dateStyle: "medium",
       timeStyle: "short",
     });
+  };
+
+  const formatPredictedTime = (hours) => {
+    const days = hours / 24;
+
+    return `${hours.toFixed(2)} hours (${days.toFixed(2)} days)`;
   };
 
   const getStatusColor = (status) => {
@@ -269,6 +276,12 @@ function AssignedComplaints() {
 
                 const isResolved = complaint.status === "resolved";
 
+                const hasPrediction =
+                  complaint.predicted_resolution_hours != null &&
+                  Number.isFinite(
+                    Number(complaint.predicted_resolution_hours)
+                  );
+
                 return (
                   <div
                     key={complaint.id}
@@ -321,6 +334,34 @@ function AssignedComplaints() {
                         <AlertTriangle size={14} />
                         Department ID: {complaint.department_id}
                       </span>
+                    </div>
+
+                    {/* ML predicted resolution time */}
+                    <div className="mt-5 rounded-lg border border-indigo-100 bg-indigo-50 p-4">
+                      <div className="flex items-center gap-2 text-indigo-800">
+                        <Brain size={19} />
+
+                        <h4 className="font-semibold text-sm">
+                          ML Predicted Resolution Time
+                        </h4>
+                      </div>
+
+                      {hasPrediction ? (
+                        <p className="mt-2 text-sm font-semibold text-indigo-700">
+                          {formatPredictedTime(
+                            Number(complaint.predicted_resolution_hours)
+                          )}
+                        </p>
+                      ) : (
+                        <p className="mt-2 text-sm text-gray-600">
+                          Estimate not available yet. More genuine resolved
+                          complaints are needed to train and validate the model.
+                        </p>
+                      )}
+
+                      <p className="mt-2 text-xs text-gray-500">
+                        Experimental estimate only; not a guaranteed deadline.
+                      </p>
                     </div>
 
                     {/* Status update controls */}

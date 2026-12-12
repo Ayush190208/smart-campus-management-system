@@ -10,6 +10,7 @@ from sqlalchemy import (
     DateTime,
     Boolean,
     ForeignKey,
+    Float,
     func
 )
 from sqlalchemy.dialects.postgresql import UUID
@@ -67,6 +68,13 @@ class Complaint(Base):
     )
 
     image_url = Column(String, nullable=True)
+
+    # Store the ML-predicted resolution time in hours.
+    # NULL means that no prediction was available.
+    predicted_resolution_hours = Column(
+        Float,
+        nullable=True
+    )
 
     created_at = Column(
         DateTime(timezone=True),

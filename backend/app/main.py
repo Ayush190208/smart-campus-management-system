@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from apscheduler.schedulers.background import BackgroundScheduler
 
 from app.database import test_database_connection, SessionLocal
-from app.routers import complaints, departments, auth, notifications
+from app.routers import complaints, departments, auth, notifications, ml
 from app.models import (
     User,
     Department,
@@ -93,6 +93,7 @@ app.include_router(complaints.router)
 app.include_router(departments.router)
 app.include_router(auth.router)
 app.include_router(notifications.router)
+app.include_router(ml.router)
 
 
 # Home route.

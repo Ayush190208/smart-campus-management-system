@@ -1,4 +1,3 @@
-
 from uuid import UUID
 
 from sqlalchemy.orm import Session
@@ -15,6 +14,7 @@ from app.models.complaint_status_history import ComplaintStatusHistory
 from app.models.notification import Notification
 from sqlalchemy import func
 from app.models.department import Department
+from app.ml.predict import predict_resolution_time
 
 
 def create_complaint(
@@ -22,18 +22,45 @@ def create_complaint(
     complaint_data: ComplaintCreate,
     submitted_by: UUID
 ):
-    # Create a new complaint object
+    # Look up the department so the ML model receives its readable name.
+    department = (
+        db.query(Department)
+        .filter(Department.id == complaint_data.department_id)
+        .first()
+    )
+
+    predicted_resolution_hours = None
+
+    # A prediction is optional: complaint submission must still work if the
+    # model is not trained yet or prediction fails for any reason.
+    if department is not None:
+        try:
+            prediction = predict_resolution_time(
+                title=complaint_data.title,
+                description=complaint_data.description,
+                department=department.name,
+                priority=complaint_data.priority,
+            )
+
+            if prediction.get("available") is True:
+                predicted_resolution_hours = prediction.get(
+                    "predicted_resolution_time_hours"
+                )
+        except Exception:
+            # Do not block complaint submission because of an ML error.
+            predicted_resolution_hours = None
+
+    # Create the complaint and store only a real, available prediction.
     new_complaint = Complaint(
         **complaint_data.model_dump(),
-        submitted_by=submitted_by
+        submitted_by=submitted_by,
+        predicted_resolution_hours=predicted_resolution_hours,
     )
 
     try:
-        # Add the complaint to the database session
         db.add(new_complaint)
         db.commit()
         db.refresh(new_complaint)
-
         return new_complaint
 
     except Exception:

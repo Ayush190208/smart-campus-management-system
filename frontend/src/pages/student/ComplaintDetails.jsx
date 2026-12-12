@@ -8,6 +8,7 @@ import {
   CheckCircle,
   Circle,
   Image as ImageIcon,
+  Brain,
 } from "lucide-react";
 
 import api from "../../services/api";
@@ -95,6 +96,13 @@ function ComplaintDetails() {
       default:
         return "bg-gray-100 text-gray-700";
     }
+  };
+
+  // Format predicted resolution time
+  const formatPredictedTime = (hours) => {
+    const days = hours / 24;
+
+    return `${hours.toFixed(2)} hours (${days.toFixed(2)} days)`;
   };
 
   if (loading) {
@@ -205,6 +213,47 @@ function ComplaintDetails() {
               </p>
             </div>
           </div>
+        </div>
+
+        {/* ML predicted resolution time */}
+        <div className="bg-white rounded-xl shadow-sm p-6 md:p-8 mt-7">
+          <h2 className="text-xl font-bold text-gray-800 flex items-center gap-2">
+            <Brain size={22} className="text-indigo-600" />
+            Predicted Resolution Time
+          </h2>
+
+          {complaint.predicted_resolution_hours != null &&
+          Number.isFinite(
+            Number(complaint.predicted_resolution_hours)
+          ) ? (
+            <div className="mt-5 rounded-lg border border-indigo-100 bg-indigo-50 p-5">
+              <p className="text-sm text-indigo-700">
+                Estimated time to resolve your complaint
+              </p>
+
+              <p className="text-2xl font-bold text-indigo-800 mt-2">
+                {formatPredictedTime(
+                  Number(complaint.predicted_resolution_hours)
+                )}
+              </p>
+            </div>
+          ) : (
+            <div className="mt-5 rounded-lg border border-gray-200 bg-gray-50 p-5">
+              <p className="font-semibold text-gray-700">
+                Estimate not available yet
+              </p>
+
+              <p className="text-sm text-gray-600 mt-2">
+                More genuine resolved complaints are needed to
+                train and validate the prediction model.
+              </p>
+            </div>
+          )}
+
+          <p className="text-xs text-gray-500 mt-4">
+            This is an experimental estimate, not a guaranteed
+            resolution deadline.
+          </p>
         </div>
 
         {/* Attached complaint image */}

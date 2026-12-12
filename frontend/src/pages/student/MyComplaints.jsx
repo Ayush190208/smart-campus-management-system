@@ -8,6 +8,7 @@ import {
   Clock,
   RefreshCw,
   ArrowUpRight,
+  Brain,
 } from "lucide-react";
 
 import api from "../../services/api";
@@ -74,6 +75,13 @@ function MyComplaints() {
       default:
         return "bg-gray-100 text-gray-700";
     }
+  };
+
+  // Format predicted resolution time
+  const formatPredictedTime = (hours) => {
+    const days = hours / 24;
+
+    return `${hours.toFixed(2)} hours (${days.toFixed(2)} days)`;
   };
 
   if (loading) {
@@ -199,6 +207,39 @@ function MyComplaints() {
                         {complaint.priority} priority
                       </span>
 
+                    </div>
+
+                    {/* ML predicted resolution time */}
+                    <div className="mt-5 rounded-lg border border-indigo-100 bg-indigo-50 p-4">
+                      <div className="flex items-center gap-2 text-indigo-800">
+                        <Brain size={19} />
+
+                        <h3 className="font-semibold">
+                          Predicted Resolution Time
+                        </h3>
+                      </div>
+
+                      {complaint.predicted_resolution_hours != null &&
+                      Number.isFinite(
+                        Number(complaint.predicted_resolution_hours)
+                      ) ? (
+                        <p className="mt-2 text-sm font-semibold text-indigo-700">
+                          {formatPredictedTime(
+                            Number(complaint.predicted_resolution_hours)
+                          )}
+                        </p>
+                      ) : (
+                        <p className="mt-2 text-sm text-gray-600">
+                          Estimate not available yet. More genuine resolved
+                          complaints are needed to train and validate the
+                          prediction model.
+                        </p>
+                      )}
+
+                      <p className="mt-2 text-xs text-gray-500">
+                        This is an experimental estimate, not a guaranteed
+                        resolution deadline.
+                      </p>
                     </div>
                   </div>
 
